@@ -29,6 +29,7 @@ python first_call.py
 
 - Never read, print or commit `.env`. It is gitignored.
 - Commits use the GitHub noreply address set in this repo's local Git config. Do not change global Git settings. See decision 0002.
-- Do not merge with the GitHub website or `gh pr merge`. Merge locally with `git merge --no-ff` and push. See decision 0002.
+- main is guarded by the "Protect main" ruleset. Every change lands through a pull request, and force pushes are blocked.
+- Merge on GitHub only after the owner confirms "Keep my email addresses private" is on. Then check the merge commit author. See decision 0002.
 - Branch from freshly fetched `origin/main`. Never commit to `main`. Open pull requests as drafts.
 - Prices in code carry the date they were checked. Recheck before quoting a cost.
