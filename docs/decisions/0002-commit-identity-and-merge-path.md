@@ -14,8 +14,8 @@ Date: 2026-12-12
 ## Decision
 
 1. Leave `a0e1d27` as it is. Do not rewrite main.
-2. The owner turns on two GitHub email settings, "Keep my email addresses private" and "Block command line pushes that expose my email". With privacy on, merges done on GitHub use the noreply address.
-3. Only after those settings are on, merge pull requests on GitHub (website or `gh pr merge`). Then check the merge commit author with `git log -1 --format='%h %an <%ae> %s' origin/main`.
+2. The owner turns on the GitHub email setting "Keep my email addresses private". With it on, merges done on GitHub use the noreply address. Leave "Block command line pushes that expose my email" off. Most other repos on the owner's machines still commit with the personal address, and that setting would reject their pushes.
+3. Only after that setting is on, merge pull requests on GitHub (website or `gh pr merge`). Then check the merge commit author with `git log -1 --format='%h %an <%ae> %s' origin/main`.
 
 ## Options considered
 
@@ -30,7 +30,7 @@ An email address is not a credential. The known risk is phishing and spam, since
 ## Consequences
 
 - The personal address stays in `a0e1d27`. Treat "GitHub alert" emails to it as suspect and open github.com directly.
-- No merge happens until the email settings are confirmed on.
+- No merge happens until the privacy setting is confirmed on.
 - A rewrite would now also mean changing the ruleset. Record that as a new decision if it ever happens.
 
 ## Sources
