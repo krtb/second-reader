@@ -1,5 +1,13 @@
-Second Reader
+# Second Reader
 
-A reviewer agent for proposed code changes on GitHub. It reads each change against a written checklist and returns pass or fail with its findings.
+I'm building a test for AI code reviews. I want to know whether giving a reviewer a written checklist helps it catch more problems and how often it raises false alarms.
 
-This is a work in progress. Install steps and test results will be added once they exist and can be repeated.
+## Current progress
+
+I've set up the first API call to Claude and added reporting for token usage and cost.
+
+## What I'm working toward
+
+I plan to run the reviewer against code changes with known problems, compare its findings with the expected results and measure how the checklist affects accuracy.
+
+I'll publish the setup instructions and results once someone else can reproduce them.
