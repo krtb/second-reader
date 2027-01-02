@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cohort Diff · Report Integrity Toolkit</title>
+<style>
+:root{--ink:#17233c;--muted:#50617b;--line:#dbe2ee;--blue:#284acc;--pale:#edf2ff;--green:#00694e;--rust:#a33b18;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit;accent-color:var(--blue)}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button,select,input[type=search]{padding:9px 12px;border:1px solid #cbd5e4;border-radius:9px;background:white;font-size:14px;min-height:40px}
+button,summary{font-weight:640}
+button:hover:not(:disabled),select:hover{border-color:var(--blue);color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #7598fa;outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(31px,3.35vw,46px);line-height:1.12;letter-spacing:-.045em}
+h2{font-size:20px;line-height:1.2;letter-spacing:-.035em}
+.wrap{width:min(1120px,92%);margin:auto}
+.row,.brand,.local,.toggle,.action{display:flex;align-items:center;gap:10px}
+.row{justify-content:space-between;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap{min-height:72px}
+.brand{font-size:21px;letter-spacing:-.8px;font-weight:760}
+.brand em{color:var(--blue);font-style:normal}
+.local,small,footer,.hint{font-size:13px;color:var(--muted)}
+.local:before{content:"";width:8px;height:8px;background:#0aa67f;box-shadow:0 0 0 4px #e1f7ef;border-radius:50%}
+.hero{padding:30px 0 23px}
+.tag{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.13em;color:var(--blue);margin-bottom:8px}
+.hero p{margin-top:10px;color:var(--muted);font-size:17px}
+.layout{display:grid;grid-template-columns:310px 1fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 5px #1b365108;padding:22px;min-width:0}
+#reset{border:0;background:transparent;padding:4px;color:var(--blue);min-height:32px}
+label{font-weight:600;font-size:14px}
+.controls>label{display:block;margin-top:14px}
+select{display:block;width:100%;font-weight:450;margin-top:5px}
+.controls .toggle{display:flex;cursor:pointer;margin:20px 0 3px}
+.toggle input{width:17px;height:17px;margin:0;flex:none}
+.controls small{display:block;margin-left:27px}
+.report{display:flex;flex-direction:column;gap:18px}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.metric{font-size:14px;font-weight:550;color:var(--muted)}
+.metric+.metric{padding-left:22px;border-left:1px solid var(--line)}
+.metric b{display:block;color:var(--ink);font-size:clamp(30px,3vw,40px);line-height:1.22;letter-spacing:-.04em}
+.metric:last-child b{color:var(--green)}
+.metric:last-child b.bad{color:var(--rust)}
+.verdict{background:#e7f7ef;color:var(--green);border-radius:11px;padding:13px 15px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}
+.verdict strong{display:block;font-size:17px;letter-spacing:-.02em}
+.verdict.bad{background:#fff1e8;color:var(--rust)}
+.action{border:0;background:var(--blue);color:white;flex:none;padding-inline:15px}
+.action:hover:not(:disabled){background:#18369f;color:white}
+.breakdown{display:grid;gap:10px;margin-top:auto;font-size:14px}
+.step{display:grid;grid-template-columns:160px minmax(0,1fr) 64px 64px;align-items:center;gap:12px}
+.step b,.step span{text-align:right}
+.step span{color:var(--muted)}
+.step:first-child{font-size:12px;font-weight:600;color:var(--muted)}
+.track{display:flex;height:12px;border-radius:4px;background:#f0f3f8;overflow:hidden}
+.track i{background:#7893ed}
+.track i:last-child{background:repeating-linear-gradient(120deg,#ffbc8b 0 3px,#ffe0c6 3px 5px)}
+.step:last-child .track i:first-child{background:var(--blue)}
+.step:last-child{font-weight:650}
+.explore,details{margin-top:18px}
+.filters{margin:15px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.group{background:#edf1f8;display:flex;border-radius:9px;padding:4px}
+.group button{border:1px solid transparent;background:transparent;color:var(--muted);min-height:35px;padding:5px 12px}
+.group button[aria-pressed=true]{background:white;border-color:#d8e0ef;color:var(--blue);box-shadow:0 1px 3px #22355810}
+#search{width:172px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+td,th{padding:10px 12px;border-bottom:1px solid var(--line)}
+th{background:#f3f6fa;font-size:13px;font-weight:600;color:var(--muted)}
+td:first-child,td:nth-child(2){font-family:var(--mono);font-size:13px}
+td:last-child{font-weight:600;color:var(--green)}
+td.different{color:var(--rust)}
+td.excluded{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:24px 4px;border-bottom:1px solid var(--line)}
+.paging{display:flex;align-items:center;gap:8px}
+.paging button{min-height:34px;padding:5px 10px}
+#pagination{margin-top:14px}
+summary{color:var(--blue)}
+details .row{margin:16px 0 12px}
+pre{font:13px/1.6 var(--mono);white-space:pre;overflow:auto;background:#15233e;color:#e4edff;padding:18px;border-radius:10px;max-height:490px}
+footer.wrap{padding:22px 0 38px}
+@media(max-width:940px){
+ .layout{grid-template-columns:1fr}
+ .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .controls .row{grid-column:1/-1}
+ .controls>label{margin:0}
+ .controls .toggle{margin:0}
+ .controls small{display:none}
+}
+@media(max-width:620px){
+ .panel{padding:15px}
+ .brand{font-size:18px}
+ header .wrap{min-height:58px}
+ .hero{padding:22px 0 16px}
+ .hero p{font-size:15px}
+ .local{display:none}
+ .controls{gap:10px}
+ .controls>label{font-size:13px;min-width:0}
+ select{padding-inline:4px;font-size:13px}
+ .toggle{gap:5px;line-height:1.25}
+ .metric{font-size:12px}
+ .metric b{font-size:26px}
+ .metric+.metric{padding-left:9px}
+ .totals{gap:5px}
+ .verdict{flex-direction:column;align-items:stretch}
+ .action{justify-content:center}
+ .step{grid-template-columns:1fr 56px 58px;gap:3px;font-size:13px}
+ .step>div:nth-child(2){grid-row:2;grid-column:1/-1}
+ .track{height:7px}
+ .step:first-child>div:nth-child(2){display:none}
+ .filters,.group,#search{width:100%}
+ .group button{flex:1;font-size:13px;padding:4px}
+ .explore h2{width:100%}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{display:block;border-top:1px solid var(--line);padding:9px 0}
+ td{display:flex;justify-content:space-between;gap:6px;border:0;padding:2px 0;text-align:right}
+ td:before{content:attr(data-title);color:var(--muted);font:13px/1.5 -apple-system,sans-serif;text-align:left}
+}
+@media(max-width:430px){.controls{grid-template-columns:1fr}.controls .toggle{margin:4px 0}select{padding-inline:9px;font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand">
+    <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#284acc"/>
+      <circle cx="14" cy="18" r="8" fill="none" stroke="white" stroke-width="2.4"/>
+      <circle cx="22" cy="18" r="8" fill="none" stroke="#9ce5e0" stroke-width="2.4"/>
+    </svg>
+    <span>Report <em>Integrity</em> Toolkit</span>
+  </div>
+  <span class="local">Offline · Synthetic data</span>
+</div></header>
+<main class="wrap">
+  <div class="hero">
+    <div class="tag">Cohort Diff</div>
+    <h1>Do both reports count the same users?</h1>
+    <p>The dashboard counts each user once across days 30 and 31. Warehouse exports can repeat the same user and day.</p>
+  </div>
+  <div class="layout">
+    <section class="panel controls" aria-labelledby="settings">
+      <div class="row"><h2 id="settings">Report settings</h2><button id="reset">Reset</button></div>
+      <label>Warehouse window<select id="window"></select></label>
+      <label>Repeated exports<select id="batch"></select></label>
+      <label>Dashboard IDs<select id="ids"></select></label>
+      <label class="toggle"><input type="checkbox" id="activity">User 1 active on days 30 and 31</label>
+      <small>Count two active days for one user.</small>
+    </section>
+    <section class="panel report" aria-label="Reconciliation">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="totals">
+          <div class="metric">Warehouse users<b id="warehouse"></b></div>
+          <div class="metric">Dashboard users<b id="dashboard"></b></div>
+          <div class="metric">Unmatched IDs<b id="unmatched"></b></div>
+        </div>
+      </div>
+      <div class="verdict" id="verdict">
+        <div role="status"><strong id="status"></strong><div id="explanation"></div></div>
+        <button class="action" id="try"></button>
+      </div>
+      <div class="breakdown" id="steps" aria-label="Warehouse breakdown"></div>
+    </section>
+  </div>
+  <section class="panel explore" aria-labelledby="users">
+    <div class="row"><h2 id="users">Inspect user IDs</h2><span id="split" class="hint"></span></div>
+    <div class="filters">
+      <div class="group" role="group" aria-label="Rows to show">
+        <button id="diff">Unmatched</button><button id="all">All IDs</button>
+      </div>
+      <input type="search" id="search" aria-label="Find exact user ID" placeholder="Find exact user ID" inputmode="numeric">
+    </div>
+    <table aria-label="User membership and raw export days">
+      <thead><tr><th>User ID</th><th>Raw export days</th><th>In window</th><th>On dashboard</th><th>Result</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty"></p>
+    <div class="row" id="pagination">
+      <small id="range" aria-live="polite"></small>
+      <div class="paging"><button id="prev">Previous</button><button id="next">Next</button></div>
+    </div>
+  </section>
+  <details class="panel">
+    <summary>Inspect and download the SQL</summary>
+    <div class="row"><span class="hint">Run this script in a new SQLite database to reproduce the selected settings.</span>
+      <button id="download">Download SQL</button>
+    </div>
+    <pre tabindex="0" id="sql"></pre>
+  </details>
+  <noscript>Enable JavaScript to explore the precomputed SQLite results.</noscript>
+</main>
+<footer class="wrap">Fictional data · Calculated with SQLite at build time · No network access required</footer>
+<script>
+const data = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('en-US');
+const controls = Object.keys(data.options).map($);
+const pageSize = 8;
+let active, dashboard, days, differences, allIds;
+let onlyDifferences = false, manualFilter = false, page = 0;
+
+function breakdown(counts) {
+  const steps = $('steps');
+  steps.innerHTML = '<div class="step"><div>Warehouse rows</div><div></div><span>Removed</span><span>Left</span></div>';
+  let left = counts.raw_rows;
+  for (const [title, removed] of [
+    ['Raw export', 0],
+    ['Remove repeats', counts.repeats],
+    ['Filter by day', counts.outside_window],
+    ['Count each user once', counts.extra_active_days],
+  ]) {
+    left -= removed;
+    const row = document.createElement('div');
+    row.className = 'step';
+    row.innerHTML = '<div>'+title+'</div><div class="track" aria-hidden="true"><i></i><i></i></div>'+
+      '<span>'+(removed ? '−'+fmt(removed) : '—')+'</span><b>'+fmt(left)+'</b>';
+    const [kept, cut] = row.querySelectorAll('i');
+    kept.style.width = 100 * left / counts.raw_rows + '%';
+    cut.style.width = 100 * removed / counts.raw_rows + '%';
+    steps.append(row);
+  }
+}
+
+function showRows() {
+  const query = $('search').value.trim();
+  const ids = onlyDifferences ? [...differences.keys()] : allIds;
+  const filtered = query ? ids.filter(id => String(id) === query) : ids;
+  const start = page * pageSize;
+  const labels = [...document.querySelectorAll('th')].map(th => th.textContent);
+  $('diff').setAttribute('aria-pressed', String(onlyDifferences));
+  $('all').setAttribute('aria-pressed', String(!onlyDifferences));
+  $('rows').replaceChildren();
+  for (const id of filtered.slice(start, start + pageSize)) {
+    const row = $('rows').insertRow();
+    const side = differences.get(id);
+    const values = [
+      id, days.get(id)?.join(', ') ?? '—', active.has(id) ? 'Yes' : 'No',
+      dashboard.has(id) ? 'Yes' : 'No',
+      side ? side[0].toUpperCase() + side.slice(1) : active.has(id) ? 'Both' : 'Outside window',
+    ];
+    values.forEach((value, i) => {
+      const cell = row.insertCell();
+      cell.dataset.title = labels[i];
+      cell.textContent = value;
+    });
+    if (side) row.lastChild.className = 'different';
+    else if (!active.has(id)) row.lastChild.className = 'excluded';
+  }
+  $('empty').hidden = filtered.length > 0;
+  $('empty').textContent = query ? 'No such ID in this selection.' : 'All users match. Select All IDs to inspect individual records.';
+  $('range').textContent = filtered.length ? fmt(start + 1)+'–'+fmt(Math.min(start + pageSize, filtered.length))+' of '+fmt(filtered.length) : '0 rows';
+  $('prev').disabled = page === 0;
+  $('next').disabled = start + pageSize >= filtered.length;
+}
+
+function render() {
+  const key = controls.map(c => c.type === 'checkbox' ? Number(c.checked) : c.selectedIndex).join(',');
+  const scenario = data.scenarios[key];
+  const counts = scenario.counts;
+  differences = new Map(data.snapshots[scenario.differences]);
+  active = new Set(data.snapshots[scenario.active].flat());
+  dashboard = new Set(data.snapshots[scenario.dashboard].flat());
+  days = new Map();
+  for (const [id, day] of data.snapshots[scenario.warehouse]) {
+    if (!days.has(id)) days.set(id, []);
+    days.get(id).push(day);
+  }
+  allIds = [...new Set([...days.keys(), ...dashboard])].sort((a,b) => a-b);
+  const match = differences.size === 0;
+  const equal = counts.warehouse_users === counts.dashboard_users;
+  $('warehouse').textContent = fmt(counts.warehouse_users);
+  $('dashboard').textContent = fmt(counts.dashboard_users);
+  $('unmatched').textContent = fmt(differences.size);
+  $('split').textContent = fmt(counts.warehouse_only)+' warehouse only · '+fmt(counts.dashboard_only)+' dashboard only';
+  $('unmatched').classList.toggle('bad', !match);
+  $('verdict').classList.toggle('bad', !match);
+  $('status').textContent = match ? 'The same users appear in both reports' :
+    equal ? 'Same total, different users' : 'The user lists differ';
+  $('explanation').textContent = match ? 'Swap one dashboard ID to see what a count can miss.' :
+    $('window').selectedIndex ? 'Align the reporting days first, then compare IDs again.' :
+    'The dates match. Inspect the unmatched IDs below.';
+  $('try').textContent = match ? 'Swap one ID →' : $('window').selectedIndex ? 'Align days' : 'Restore IDs';
+  breakdown(counts);
+  $('sql').textContent = data.setup + (scenario.edit ? '-- Selected settings\n'+scenario.edit+'\n\n' : '') + data.results;
+  if (!manualFilter && !$('search').value.trim()) onlyDifferences = !match;
+  page = 0;
+  showRows();
+}
+
+for (const control of controls) {
+  if (control.type !== 'checkbox') {
+    for (const label of data.options[control.id]) control.add(new Option(label));
+  }
+  control.onchange = render;
+}
+$('reset').onclick = () => {
+  manualFilter = false;
+  $('search').value = '';
+  for (const c of controls) {
+    if (c.type === 'checkbox') c.checked = false;
+    else c.selectedIndex = 0;
+  }
+  render();
+};
+$('try').onclick = () => {
+  if (!differences.size) $('ids').selectedIndex = 1;
+  else if ($('window').selectedIndex) $('window').selectedIndex = 0;
+  else $('ids').selectedIndex = 0;
+  render();
+};
+for (const button of ['diff', 'all']) {
+  $(button).onclick = () => {
+    manualFilter = true;
+    onlyDifferences = button === 'diff';
+    page = 0;
+    showRows();
+  };
+}
+$('search').oninput = () => { page = 0; showRows(); };
+$('prev').onclick = () => { page--; showRows(); };
+$('next').onclick = () => { page++; showRows(); };
+$('download').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([$('sql').textContent], {type:'text/plain'}));
+  link.download = 'cohort-diff.sql';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+render();
+</script>
+</body>
+</html>

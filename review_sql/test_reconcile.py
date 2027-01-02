@@ -37,6 +37,23 @@ class ReconciliationTests(unittest.TestCase):
         self.db.execute("INSERT INTO warehouse VALUES (1, 30)")
         self.assertEqual(self.summary(), (1348, 92, 55, 1, 1200, 1200, 0, 0))
 
+    def test_missing_ids_are_rejected_in_both_sources(self):
+        for statement in ("INSERT INTO warehouse VALUES (NULL, 30)",
+                          "INSERT INTO dashboard VALUES (NULL)"):
+            with self.subTest(statement=statement), self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute(statement)
+
+    def test_window_cannot_duplicate_rows_or_reverse_dates(self):
+        for statement in (
+            "INSERT INTO report_window(first_day, end_exclusive) VALUES (30, 32)",
+            "INSERT INTO report_window VALUES (2, 29, 32)",
+            "UPDATE report_window SET end_exclusive = first_day",
+            "UPDATE report_window SET end_exclusive = first_day - 1",
+        ):
+            with self.subTest(statement=statement), self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute(statement)
+        self.assertEqual(self.summary(), (1347, 92, 55, 0, 1200, 1200, 0, 0))
+
     def test_boundaries_and_empty_inputs(self):
         self.db.executescript("DELETE FROM warehouse; DELETE FROM dashboard;")
         self.assertEqual(self.summary(), (0, 0, 0, 0, 0, 0, 0, 0))

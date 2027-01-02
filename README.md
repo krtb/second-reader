@@ -10,7 +10,7 @@
 
 ## How to investigate a discrepancy
 
-The **23 regression tests** check the examples. Use these five questions to decide what the evidence supports.
+In **Score Delivery**, a fictional account shows an old score. These five questions separate what the report shows from what still needs investigation.
 
 | Question | Score delivery example, account D |
 | --- | --- |
@@ -23,6 +23,20 @@ The **23 regression tests** check the examples. Use these five questions to deci
 ## Cohort Diff
 
 A dashboard shows **1,200 active users**. A warehouse export contains **1,347 rows**. The dashboard counts each user once across days 30 and 31. The export records activity by user and day, and batches can overlap. Both sources use the same user IDs.
+
+### Try it in a browser
+
+Follow the [build steps](#reproduce-the-report) and open **`offline/Cohort-Diff.html`**. Start with **Swap one ID**. The totals stay at 1,200, but user 1 appears only in the warehouse and 9000 only on the dashboard. **Restore IDs** brings the lists back into agreement.
+
+| Change one setting after Reset | What to look for |
+| --- | --- |
+| Select **Two replays** | The raw count rises to 1,439. Removing 184 repeated rows leaves the same users. |
+| Include **Days 29–31** | The warehouse gains 55 users. The dashboard still covers days 30 and 31. |
+| Check **User 1 active on days 30 and 31** | User 1 has rows for days 30, 31 and 31. One row repeats. The other two represent distinct days for the same person. |
+
+Combine settings, search for an exact user ID or choose **Inspect and download the SQL**. Each of the 72 combinations uses a result calculated by SQLite during the build. The downloaded script recreates the selected example in an empty database. The comparison passes only when both lists of unmatched IDs are empty.
+
+### Reproduce the baseline in SQLite
 
 Run the [standalone example](review_sql/reconcile.sql) with the SQLite command-line shell from the repository root.
 
@@ -51,7 +65,7 @@ Both totals are still 1,200. User 1 appears only in the warehouse and user 9000 
 
 ## Trace an extra order
 
-A customer who never placed an order sees **1** on their report. The only edit was changing `COUNT(o.id)` to `COUNT(*)`. Both queries run.
+In **Report Replay**, a customer who never placed an order sees **1** on their report. The only edit was changing `COUNT(o.id)` to `COUNT(*)`. Both queries run.
 
 The report needs one row for every active account. A left join keeps account B even when there are no orders to attach. The proposed edit counts that row as an order.
 
@@ -61,7 +75,7 @@ The report needs one row for every active account. A left join keeps account B e
 
 ## Reproduce the report
 
-From the repository root, use Python 3.12 with SQLite. The replays use only synthetic data and the standard library. They need no server or API key. Use a new output directory for each build to protect saved results.
+From the repository root, use Python 3.12 with SQLite. The replays use only synthetic data and the standard library. They need no server or API key. The commands assume that `offline/` does not exist. If it does, use a new directory name throughout to protect saved results.
 
 ```sh
 python3.12 -B review_sql/build.py offline
@@ -69,7 +83,11 @@ python3.12 -B review_sql/review.py verify
 python3.12 -B -m unittest discover -s review_sql -v
 ```
 
-Open **`offline/Report-Replay.html`** in a browser. Select **Proposed change** and expand **Inspect the joined rows**. B has a missing order ID. Switch to **Original** to see the count go from one to zero. To run the same four queries directly, load `offline/account-replay.sql` in a fresh in-memory SQLite database.
+Open **`offline/Report-Replay.html`** in a browser. Select **Proposed change** and expand **Inspect the joined rows**. B has a missing order ID. Switch to **Original** to see the count go from one to zero. Run the same four queries in order with the SQLite shell.
+
+```sh
+sqlite3 -header -column :memory: < offline/account-replay.sql
+```
 
 | Version | What B sees | Why |
 | --- | --- | --- |
@@ -102,13 +120,15 @@ Follow [the build steps](#reproduce-the-report) and open **`offline/Score-delive
 
 The [diagnostic](score-delivery/report.sql) checks eligibility and account identity, then compares the calculation, stored value and observed screen. **Zero** is a valid score. **Blank** means the value is missing. **Unseen** means nobody checked the screen. These fictional records are complete by design. The first discrepancy tells us where to look, without proving delivery, root cause or customer impact.
 
+**What would fix D’s report?** Changing the date alone leaves `Stored value differs`. Storing 86 reveals the next problem, `Screen differs`, because the customer still sees 42. When the screen also shows 86, the finding becomes `Values agree`. The [regression test](review_sql/test_build.py) checks both repairs and verifies that the other eight accounts stay the same.
+
 Before writing the page, the build checks all nine rows, including both days’ scores. It repeats the check with five separate changes to the sample. A pass means the diagnostic found the expected differences. Each example uses separate data. Account B in one example has no connection to B in the other.
 
 ## Build layout
 
-The build generates both HTML files, the standalone SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
+The build generates all three HTML pages, the standalone order SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
 
-See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. See [the naming decision](docs/decisions/0004-toolkit.md) for legacy filenames. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
+See [the architecture](docs/decisions/0005-offline-checks.md) for the three independent checks and [the naming decision](docs/decisions/0004-toolkit.md) for legacy filenames. The [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
 
 AI coding assistants generated the initial implementation and synthetic examples. The checks establish behavior on these fixtures. They do not measure production impact.
 
