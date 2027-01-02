@@ -34,16 +34,18 @@ CONTROLS = [
      "D", (42, 86, 42, 2, 42, 1, "Stored value differs")),
 ]
 
+# Select guidance from the observed finding, independent of account identity.
 CHECK = {
-    "A": "The same value was computed on both days. The change date can stay old.",
-    "B": "Check the retention rule before clearing an old score on an excluded account.",
-    "C": "Check eligibility and the source run before investigating delivery.",
-    "D": "Compare the source version with the destination update and its timing.",
-    "E": "Inspect the field the screen reads and what the viewer can see.",
-    "F": "Zero is a score. Keep it visible.",
-    "G": "Get a screen observation before declaring the result visible.",
-    "H": "Establish which destination record belongs to this account.",
-    "I": "Inspect the delivery receipt. A score exists at the source.",
+    "Values agree": "The values match. Check the run log if you need proof of delivery.",
+    "Retained value": "Check the retention rule before clearing a score on an excluded account.",
+    "Out of scope": "Confirm the exclusion rule before expecting a score.",
+    "Identity unconfirmed": "Establish which destination record belongs to this account.",
+    "No current score": "Check the source run for this account and reporting day.",
+    "No stored score": "Inspect the delivery receipt. A score exists at the source.",
+    "Stored value differs": "Compare the source version with the destination update and its timing.",
+    "Screen unchecked": "Get a screen observation before declaring the result visible.",
+    "Screen blank": "Inspect the field the screen reads and what the viewer can see.",
+    "Screen differs": "Check which record and version the screen loaded.",
 }
 
 
@@ -86,7 +88,7 @@ def page(rows):
         stamp = "No stored date" if changed is None else f"Last change on day {changed}"
         history = "No score on day 1" if prior is None else f"Day 1 score was {prior}"
         cards.append(f'<article><h2>Account {name} <small>{result}</small></h2><section>{cells}</section>'
-                     f'<aside>{history} · {stamp}</aside><p>{CHECK[name]}</p></article>')
+                     f'<aside>{history} · {stamp}</aside><p>{CHECK[result]}</p></article>')
     return """<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width, initial-scale=1"><title>Report Replay | Score delivery</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f6fd;color:#15213c;font:16px/1.5 system-ui}
@@ -100,7 +102,7 @@ b{display:block;font-size:18px;margin-top:4px}footer{padding:16px 0}figure{displ
 </style><main><header>Report Replay &nbsp; / &nbsp; Synthetic data &nbsp; / &nbsp; Day 2</header>
 <h1>Is yesterday’s score still right?</h1>
 <p>A customer sees an old date. Compare accounts A and D. Both stored values last changed on day 1. Only one stored value disagrees with today's calculation.</p>
-<p>Each card shows the first discrepancy to investigate. An old change date alone cannot tell us whether the score ran today. A matching number cannot prove a successful sync. Blank means no value. Unseen means nobody checked the screen.</p>
+<p>Each card shows the first discrepancy to investigate. An old change date alone cannot tell us whether the score ran today. A matching number cannot prove a successful sync. Zero is a valid score. Blank means no value. Unseen means nobody checked the screen.</p>
 <figure>""" + "".join(cards) + f"""</figure>
 <footer>SQLite replay · {len(rows)} fictional accounts and {len(CONTROLS)} additional checks passed. This describes a sample system. No live data was queried.</footer></main></html>"""
 

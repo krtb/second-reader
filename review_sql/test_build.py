@@ -2,6 +2,7 @@
 
 import csv
 import json
+import runpy
 import sqlite3
 import unittest
 from contextlib import closing
@@ -61,6 +62,16 @@ class BuildTests(unittest.TestCase):
         self.assertIn("On screen<b>Blank</b>", cards[4])
         self.assertEqual(cards[5].count("<b>0</b>"), 3)
         self.assertIn("On screen<b>Unseen</b>", cards[6])
+
+    def test_guidance_changes_with_the_finding(self):
+        verifier = runpy.run_path(str(Path(__file__).resolve().parents[1] / "score-delivery/verify.py"))
+        for change, account, expected in verifier["CONTROLS"]:
+            with self.subTest(change=change):
+                rows = verifier["replay"](change)
+                row = next(r for r in rows if r[0] == account)
+                self.assertEqual(row[1:], expected)
+                card = verifier["page"]([row])
+                self.assertIn(verifier["CHECK"][expected[-1]], card)
 
     def test_numbered_prompts_and_open_sheet(self):
         trials = self.output / "trials"

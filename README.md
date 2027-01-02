@@ -1,5 +1,44 @@
 # Report Replay
 
+Investigate a reporting discrepancy with SQL and Python. Each example uses fictional data and runs locally. Start with the question closest to yours.
+
+| Question | What to check |
+| --- | --- |
+| [Why does the warehouse have 147 extra rows?](#reconcile-active-users) | Compare user IDs after accounting for repeated exports and the reporting window. |
+| [Why does a score look old?](#why-does-a-score-look-old) | Follow the score from calculation to storage to the screen across nine accounts. |
+| [How did a report invent an order?](#trace-an-extra-order) | Inspect the rows behind a count and replay six proposed SQL changes. |
+
+## Reconcile active users
+
+A dashboard shows **1,200 active users**. A warehouse export contains **1,347 rows**. The dashboard counts each user once across days 30 and 31. The export records activity by user and day, and batches can overlap. Both sources use the same user IDs.
+
+Run the [standalone example](review_sql/reconcile.sql) with the SQLite command-line shell from the repository root.
+
+```sh
+sqlite3 -header -column :memory: < review_sql/reconcile.sql
+```
+
+| Step | Rows removed | Remaining |
+| --- | ---: | ---: |
+| Start with the warehouse export | 0 | 1,347 |
+| Keep one row per user and day | 92 | 1,255 |
+| Keep only days 30 and 31 | 55 | 1,200 |
+| Count each user once across both days | 0 | 1,200 |
+
+**Matching totals can hide different users.** The final query lists IDs found on only one side. The sample returns none. Try replacing one dashboard user while keeping the count fixed.
+
+```sh
+sqlite3 -header -column :memory: <<'SQL'
+.read review_sql/reconcile.sql
+UPDATE dashboard SET user_id = 9000 WHERE user_id = 1;
+SELECT * FROM differences ORDER BY user_id;
+SQL
+```
+
+Both totals are still 1,200. User 1 appears only in the warehouse and user 9000 only on the dashboard. Check the identity mapping before accepting the report. The [tests](review_sql/test_reconcile.py) also cover repeated rows outside the window and users active on both days.
+
+## Trace an extra order
+
 A customer who never placed an order sees **1** on their report. The only edit was changing `COUNT(o.id)` to `COUNT(*)`. Both queries run.
 
 The report needs one row for every active account. A left join keeps account B even when there are no orders to attach. The proposed edit counts that row as an order.
@@ -42,7 +81,7 @@ The tests should finish with **`OK`**. They check both groups, including the thr
 
 ## Why does a score look old?
 
-Open **`offline/Score-delivery.html`**. A and D both show day 1 as their last change. That date records when the stored number last changed. Compare the two calculations with what the customer sees.
+Follow [the build steps](#reproduce-the-report) and open **`offline/Score-delivery.html`**. A and D both show day 1 as their last change. That date records when the stored number last changed. Compare the two calculations with what the customer sees.
 
 | Account | Day 1 | Day 2 | Stored | On screen | What to check |
 | --- | --- | --- | --- | --- | --- |
@@ -51,7 +90,18 @@ Open **`offline/Score-delivery.html`**. A and D both show day 1 as their last ch
 
 The [diagnostic](score-delivery/report.sql) checks eligibility and account identity, then compares the calculation, stored value and observed screen. **Zero** is a valid score. **Blank** means the value is missing. **Unseen** means nobody checked the screen. These fictional records are complete by design. The first discrepancy tells us where to look, without proving delivery, root cause or customer impact.
 
-Before writing the page, the build checks all nine rows, including both days’ scores. It repeats the check with five separate changes to the sample. A pass means the diagnostic found the expected differences. The two replays use separate data. Account B in one example has no connection to B in the other.
+Before writing the page, the build checks all nine rows, including both days’ scores. It repeats the check with five separate changes to the sample. A pass means the diagnostic found the expected differences. Each example uses separate data. Account B in one example has no connection to B in the other.
+
+## Build layout
+
+The build generates both HTML files, the standalone SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
+
+See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. The repository remains `second-reader`. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
+
+AI coding assistants generated the initial implementation and synthetic examples. The checks establish behavior on these fixtures. They do not measure production impact.
+
+<details>
+<summary>Optional checklist experiment (parked)</summary>
 
 ## Blind review inputs
 
@@ -67,11 +117,7 @@ python3.12 -B review_sql/review.py score offline/completed.csv
 
 A miss approves a faulty change. A false alarm rejects a correct change. The scorer reports them separately for each mode. Check the reasons by hand. In **Test a checklist**, select **Save trial** for each response and download the CSV before closing. Reloading clears the page.
 
-## Build layout
-
-The build generates both HTML files, the standalone SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
-
-See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. The repository remains `second-reader`. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
+</details>
 
 <details>
 <summary>Optional setup for the original API cost experiment</summary>

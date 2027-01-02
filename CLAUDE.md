@@ -1,6 +1,6 @@
 # Report Replay
 
-An offline SQL review pilot in the existing Second Reader repository. Compare proposed report changes against synthetic rows and test review with and without a checklist. Use only fictional inputs. Keep reviewer trials separate from score delivery.
+Offline reporting diagnostics in the existing Second Reader repository. Reconcile user IDs, check SQL changes against expected rows and trace scores from calculation to display. Use only fictional inputs. The optional checklist experiment covers only the six query changes.
 
 ## Read first
 
@@ -12,6 +12,7 @@ An offline SQL review pilot in the existing Second Reader repository. Compare pr
 | Path | What it is |
 | --- | --- |
 | `review_sql/` | Synthetic SQLite cases, offline page, review scorer and tests |
+| `review_sql/reconcile.sql` | Standalone user membership comparison with synthetic inputs |
 | `score-delivery/` | Independent day 2 checks of computed, stored and visible scores |
 | `offline/` | Generated pages, standalone SQL and blank review materials |
 | `first_call.py` | Sends one message to Claude and prints the reply, token counts and cost |
@@ -22,6 +23,7 @@ An offline SQL review pilot in the existing Second Reader repository. Compare pr
 ## Run offline
 
 ```sh
+sqlite3 -header -column :memory: < review_sql/reconcile.sql
 python3.12 -B review_sql/build.py offline  # use a new directory for each run
 python3.12 -B review_sql/review.py verify
 python3.12 -B -m unittest discover -s review_sql -v
