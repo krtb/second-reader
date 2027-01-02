@@ -1,6 +1,6 @@
-# Second Reader
+# Report Replay
 
-A reviewer agent for proposed code changes on GitHub. It will read each change against a written checklist and return pass or fail with findings. Today the repo holds only a first API call.
+Offline reporting diagnostics in the existing Second Reader repository. Reconcile user IDs, check SQL changes against expected rows and trace scores from calculation to display. Use only fictional inputs. The optional checklist experiment covers only the six query changes.
 
 ## Read first
 
@@ -11,12 +11,25 @@ A reviewer agent for proposed code changes on GitHub. It will read each change a
 
 | Path | What it is |
 | --- | --- |
+| `review_sql/` | Synthetic SQLite cases, offline page, review scorer and tests |
+| `review_sql/reconcile.sql` | Standalone user membership comparison with synthetic inputs |
+| `score-delivery/` | Independent day 2 checks of computed, stored and visible scores |
+| `offline/` | Generated pages, standalone SQL and blank review materials |
 | `first_call.py` | Sends one message to Claude and prints the reply, token counts and cost |
 | `requirements.txt` | Python dependencies (`anthropic`, `python-dotenv`) |
 | `.env.example` | Names the one variable needed, `ANTHROPIC_API_KEY` |
 | `docs/decisions/` | Decision records |
 
-## Run
+## Run offline
+
+```sh
+sqlite3 -header -column :memory: < review_sql/reconcile.sql
+python3.12 -B review_sql/build.py offline  # use a new directory for each run
+python3.12 -B review_sql/review.py verify
+python3.12 -B -m unittest discover -s review_sql -v
+```
+
+## Optional live call with a separate cost
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
