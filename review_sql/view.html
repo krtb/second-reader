@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Report Replay · Check a SQL change</title>
+<title>Report Integrity Toolkit · Check a SQL change</title>
 <style>
 :root{color-scheme:light;--bg:#f5f6f9;--ink:#17233c;--sub:#4e5d78;--light:#e0e5ee;--blue:#2a4acc;--pale:#eef2ff;--green:#007052;--mint:#e3f6ed;--red:#a53621;--coral:#fff1e9;--mono:ui-monospace,'SFMono-Regular',Menlo,monospace}
 *{box-sizing:border-box}
@@ -125,7 +125,7 @@ button.link{color:var(--blue);background:transparent;border:none;padding:5px;fon
 .twin>div{flex:1;min-width:138px;overflow:auto}
 #notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:10px;background:var(--ink);color:white;padding:11px 17px;font-size:14px;z-index:5}
 #notice:empty{display:none}
-@media(max-width:900px){.bar{gap:10px;flex-wrap:wrap;padding:14px 0}
+@media(max-width:1050px){.bar{gap:10px;flex-wrap:wrap;padding:14px 0}
 .local{display:none}
 .wrap{width:94%}
 .flow{grid-template-columns:1fr 35px 1fr 35px 1fr}
@@ -138,8 +138,8 @@ button.link{color:var(--blue);background:transparent;border:none;padding:5px;fon
 @media(max-width:650px){.wrap{width:92%}
 .hero{padding:23px 0 16px}
 .intro{font-size:15px}
-.brand{font-size:21px}
-.local{display:flex;font-size:11px}
+.brand{font-size:clamp(17px,5vw,21px)}
+.local{display:none}
 nav{order:3;width:100%;justify-content:space-between}
 nav button{flex:1;white-space:nowrap}
 .bar nav button{font-size:12px}
@@ -176,12 +176,12 @@ td,th{padding:7px 8px}
 </head>
 <body>
 <header class="mast"><div class="wrap bar">
-<div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#284acc"/><path d="M10 16a11 11 0 1 1 1 11M10 9v8h8" stroke="white" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 16l8 5-8 5z" fill="#cde9ff"/></svg><div>Report <span>Replay</span></div></div>
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#284acc"/><path d="M10 16a11 11 0 1 1 1 11M10 9v8h8" stroke="white" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 16l8 5-8 5z" fill="#cde9ff"/></svg><div>Report <span>Integrity</span> Toolkit</div></div>
 <nav aria-label="Sections"><button data-view="replay">Replay</button><button data-view="practice">Review practice</button><button data-view="experiment">Test a checklist</button></nav>
 <div class="local"><i class="dot"></i>Offline · Sample data</div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer class="wrap foot"><span>Report Replay · SQL review pilot</span><span>Precomputed with SQLite. Nothing is uploaded. Reload to reset.</span></footer>
+<footer class="wrap foot"><span>Report Integrity Toolkit · SQL review pilot</span><span>Precomputed with SQLite. Nothing is uploaded. Reload to reset.</span></footer>
 <div id="notice" role="status"></div>
 <script>
 const data=/*DATA*/null;
@@ -324,7 +324,7 @@ function experiment(){
       return [x.key,x.mode,row.verdict,'"'+s+'"'].join(',')
     })]
     const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv'}))
-    const a=document.createElement('a');a.href=url;a.download='report-replay-trials.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+    const a=document.createElement('a');a.href=url;a.download='report-integrity-toolkit-trials.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
 }
 function show(next){

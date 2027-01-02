@@ -90,7 +90,7 @@ def page(rows):
         cards.append(f'<article><h2>Account {name} <small>{result}</small></h2><section>{cells}</section>'
                      f'<aside>{history} · {stamp}</aside><p>{CHECK[result]}</p></article>')
     return """<!doctype html><html lang=en><meta charset=utf-8>
-<meta name=viewport content="width=device-width, initial-scale=1"><title>Report Replay | Score delivery</title>
+<meta name=viewport content="width=device-width, initial-scale=1"><title>Report Integrity Toolkit | Score delivery</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f6fd;color:#15213c;font:16px/1.5 system-ui}
 main{width:min(1100px,93%);margin:36px auto}header{color:#2a4acc;font-weight:720}h1{line-height:1.14;margin:16px 0;font-size:clamp(29px,4vw,42px)}
 p{max-width:75ch}summary{cursor:pointer}h2{font-size:17px;margin:0 0 14px}small{display:block;color:#304cbc}
@@ -99,7 +99,7 @@ article p{font-size:15px;margin-bottom:0}aside{font-size:13px;color:#52627b;marg
 section{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;text-align:center;font-size:12px}
 section div{background:#eef3ff;padding:8px 2px;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between}
 b{display:block;font-size:18px;margin-top:4px}footer{padding:16px 0}figure{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin:24px 0}
-</style><main><header>Report Replay &nbsp; / &nbsp; Synthetic data &nbsp; / &nbsp; Day 2</header>
+</style><main><header>Report Integrity Toolkit &nbsp; / &nbsp; Synthetic data &nbsp; / &nbsp; Day 2</header>
 <h1>Is yesterday’s score still right?</h1>
 <p>A customer sees an old date. Compare accounts A and D. Both stored values last changed on day 1. Only one stored value disagrees with today's calculation.</p>
 <p>Each card shows the first discrepancy to investigate. An old change date alone cannot tell us whether the score ran today. A matching number cannot prove a successful sync. Zero is a valid score. Blank means no value. Unseen means nobody checked the screen.</p>

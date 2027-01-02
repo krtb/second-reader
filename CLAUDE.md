@@ -1,6 +1,6 @@
-# Report Replay
+# Report Integrity Toolkit
 
-Offline reporting diagnostics in the existing Second Reader repository. Reconcile user IDs, check SQL changes against expected rows and trace scores from calculation to display. Use only fictional inputs. The optional checklist experiment covers only the six query changes.
+Offline reporting diagnostics. Reconcile user IDs, check SQL changes against expected rows and trace scores from calculation to display. Use only fictional inputs. The optional checklist experiment covers only the six query changes.
 
 ## Read first
 
