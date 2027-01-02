@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Report Replay · Check a SQL change</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f9;--ink:#17233c;--sub:#4e5d78;--light:#e0e5ee;--blue:#2a4acc;--pale:#eef2ff;--green:#007052;--mint:#e3f6ed;--red:#a53621;--coral:#fff1e9;--mono:ui-monospace,'SFMono-Regular',Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+button,select,textarea{color:inherit;font:inherit}
+button,select{cursor:pointer}
+button{font-size:14px;font-weight:600;padding:10px 16px;background:white;border:1px solid #cdd5e3;border-radius:9px;transition:.15s}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button:active{transform:translateY(1px)}
+button:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #809eff;outline-offset:2px}
+button:disabled{cursor:default;opacity:.58;transform:none}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}
+button.primary:hover{background:#18359e}
+button.dark{background:var(--ink);color:white;border-color:var(--ink)}
+h1,h2,h3,p{margin:0}
+p+p{margin-top:10px}
+h1{font-size:clamp(31px,3.3vw,47px);font-weight:730;line-height:1.09;letter-spacing:-.043em}
+h2{font-size:21px;letter-spacing:-.55px;line-height:1.25}
+h3{font-size:17px;letter-spacing:-.25px}
+.wrap{width:min(1120px,91%);margin:auto}
+.mast{background:#fff;border-bottom:1px solid var(--light)}
+.bar{min-height:74px;display:flex;gap:22px;align-items:center;justify-content:space-between}
+.brand,.local,.line,.pill,.index{display:flex;gap:10px;align-items:center}
+.brand{font-size:22px;font-weight:770;letter-spacing:-.9px;white-space:nowrap}
+.brand span{color:var(--blue)}
+.brand svg{width:36px;height:36px}
+.local{font-size:13px;color:#53627a;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#13a77f;box-shadow:0 0 0 4px #e0f5ee}
+nav{display:flex;gap:3px}
+nav button{background:transparent;border-color:transparent;color:var(--sub);padding:9px 14px}
+nav button[aria-current=page],.select{background:var(--pale);border-color:transparent;color:var(--blue)}
+.hero{padding:32px 0 22px}
+.label{font-size:11px;letter-spacing:1.4px;font-weight:750;text-transform:uppercase;color:var(--blue);margin-bottom:9px}
+.intro{color:var(--sub);margin-top:12px;font-size:17px;max-width:880px}
+.paper{background:white;border:1px solid var(--light);border-radius:17px;padding:23px;min-width:0;box-shadow:0 2px 4px #13203b04}
+.line{justify-content:space-between;flex-wrap:wrap}
+.small,small{font-size:13px;color:var(--sub)}
+.switch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;border-radius:13px;background:#edf0f6}
+.switch button{padding:10px 4px;background:transparent;border-color:transparent;color:var(--sub);font-size:14px}
+.switch button[aria-pressed=true]{background:white;color:var(--blue);border-color:#d6ddec;box-shadow:0 1px 5px #13203b14}
+.switch b{font-size:12px;margin-right:6px;opacity:.74}
+.flow{display:grid;grid-template-columns:1fr 50px 1fr 50px 1fr;align-items:stretch;margin:22px 0 18px}
+.node{min-width:0;min-height:203px;padding:17px 14px;border-radius:13px;border:1px solid var(--light);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center}
+.node .step{font-size:12px;font-weight:650;color:var(--sub)}
+.node h3{font-size:19px;line-height:1.28}
+.node .sub{color:var(--sub);font-size:13px}
+.node svg{width:120px;height:76px}
+.arrow{width:100%;height:34px;align-self:center;color:#90a0bd}
+.placeholder{font:600 20px var(--mono);display:flex;background:white;border:1px solid #bfcbde;border-radius:9px;overflow:hidden;min-height:61px;margin:8px 0}
+.placeholder span{padding:9px 19px;display:flex;flex-direction:column;gap:4px}
+.placeholder span+span{border-left:1px solid #bfcbde;background:#eef2ff;color:#3049ab}
+.placeholder small{font:12px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:var(--sub)}
+.output.bad{background:var(--coral);color:var(--red);border-color:#ffdbc9}
+.output.good{background:var(--mint);color:var(--green);border-color:#bce6d8}
+.output .step{color:inherit}
+.big{font-size:56px;letter-spacing:-3px;font-weight:700;line-height:1.12}
+.pill{display:inline-flex;gap:6px;border-radius:20px;padding:5px 11px;font-size:12px;line-height:1.5;font-weight:700}
+.pill.good{color:var(--green);background:var(--mint)}
+.pill.bad{color:var(--red);background:var(--coral)}
+.answer{display:flex;align-items:start;gap:15px;font-size:15px;line-height:1.55}
+.answer .pill{white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-top:18px}
+.stack{display:grid;gap:16px;align-content:start;min-width:0}
+.code{display:block;margin:14px 0 0;padding:17px;border-radius:11px;background:#17233c;color:#f0f4ff;font:13px/1.7 var(--mono);overflow:auto;tab-size:2;white-space:pre}
+.code mark{color:#ffdda3;background:#4e4339;font-weight:bold;border-radius:3px;padding:1px 0}
+.code i{color:#a7c2ff;font-style:normal}
+.sqlcode{background:#17233c;color:white;border:0}
+.sqlcode .code{padding:4px 0 0;margin-top:10px}
+.sqlcode .small{color:#bccbe3}
+.sqlcode button{font-size:12px;background:#263855;color:#e2ebff;border-color:#53617c;padding:5px 9px}
+code{font: .92em var(--mono)}
+.rowtab{overflow:auto}
+table{width:100%;font-size:14px;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;margin:12px 0 0}
+td,th{padding:9px 11px;border-bottom:1px solid #e9edf3}
+th{font-size:12px;color:var(--sub);font-weight:650;background:#f5f7fa}
+tr.bad{background:var(--coral);color:var(--red);font-weight:700}
+tr.good{background:#ebf8f3;color:var(--green);font-weight:650}
+.foot{padding:25px 0 32px;color:var(--sub);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.practice{display:grid;grid-template-columns:1.22fr 1fr;gap:18px;margin-top:16px}
+.strip{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.strip button{min-width:44px;padding:8px 12px}
+.strip button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+.strip .tried{border-color:#889bbd;color:#3049ab}
+.muted{color:var(--sub)}
+.rule{font-size:17px;margin:10px 0}
+.diff{padding:12px 0}
+.diff span{display:block;padding:0 13px;min-width:max-content}
+.del{background:#602e3d;color:#ffd5da}
+.ins{background:#14483c;color:#c1f6d9}
+.diff b{color:#95aed1}
+.break{margin:17px 0;height:1px;background:var(--light)}
+details{margin-top:15px}
+summary{font-weight:650;font-size:14px;color:var(--blue);cursor:pointer}
+.tables{margin-top:10px}
+.tables h3{margin-top:14px;font:600 14px var(--mono)}
+.tables table{margin-top:5px}
+.tables td,.tables th{font-size:13px;padding:6px 9px}
+.choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.choices button{flex:1;white-space:nowrap}
+.hint{margin-top:14px;font-size:14px;color:var(--sub)}
+.callout{background:#f1f4fe;border-radius:10px;padding:14px 16px;font-size:14px;color:#27396c}
+.callout b{font-size:14px;display:block;margin-bottom:4px}
+.focal{margin:12px 0}
+.plain{font:14px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+ol{padding-left:20px;font-size:14px;color:var(--sub)}
+li{margin:7px 0}
+textarea,select{font-family:inherit;line-height:1.5;max-width:100%;width:100%;border:1px solid #cbd4e2;border-radius:8px;resize:vertical;background:white;padding:11px}
+textarea{font-size:14px;min-height:85px}
+label{display:block;font-size:14px;font-weight:650;margin:12px 0 5px}
+select{font-size:14px}
+#prompt{min-height:320px;font:13px/1.55 var(--mono);margin:12px 0}
+button.link{color:var(--blue);background:transparent;border:none;padding:5px;font-size:14px}
+.navnext{display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat>div{border-radius:9px;background:#f1f4fc;font-size:13px;color:var(--sub);padding:15px}
+.stat b{display:block;font-size:29px;color:var(--ink)}
+.twin{display:flex;gap:13px;flex-wrap:wrap}
+.twin>div{flex:1;min-width:138px;overflow:auto}
+#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:10px;background:var(--ink);color:white;padding:11px 17px;font-size:14px;z-index:5}
+#notice:empty{display:none}
+@media(max-width:900px){.bar{gap:10px;flex-wrap:wrap;padding:14px 0}
+.local{display:none}
+.wrap{width:94%}
+.flow{grid-template-columns:1fr 35px 1fr 35px 1fr}
+.node{padding:14px 7px}
+.paper{padding:17px}
+.grid,.practice{grid-template-columns:1fr}
+.bar nav button{font-size:13px;padding:8px}
+.switch b{display:none}
+}
+@media(max-width:650px){.wrap{width:92%}
+.hero{padding:23px 0 16px}
+.intro{font-size:15px}
+.brand{font-size:21px}
+.local{display:flex;font-size:11px}
+nav{order:3;width:100%;justify-content:space-between}
+nav button{flex:1;white-space:nowrap}
+.bar nav button{font-size:12px}
+.bar{gap:10px}
+.paper{padding:14px;border-radius:13px}
+.switch{grid-template-columns:1fr 1fr}
+.switch button{font-size:13px;padding:7px 2px}
+.flow{grid-template-columns:1fr;gap:4px;margin:15px 0}
+.node{min-height:105px;display:grid;grid-template-columns:42% 58%;gap:1px;text-align:left;padding:11px}
+.node .step,.node h3,.node .sub{grid-column:2;align-self:center}
+.node .art,.node .placeholder,.node .big{grid-column:1;grid-row:1 / span 3;text-align:center;justify-self:center;align-self:center}
+.node h3{font-size:16px}
+.node svg{width:87px}
+.placeholder{font-size:15px;min-height:50px;max-width:97%}
+.placeholder span{padding:8px}
+.placeholder small{font-size:10px}
+.node .sub{font-size:12px}
+.big{font-size:40px}
+.arrow{height:17px;width:36px;justify-self:center;transform:rotate(90deg)}
+.answer{display:grid;gap:7px;font-size:14px}
+.answer .pill{justify-self:start}
+.choices{gap:6px}
+.choices button{font-size:13px;padding:9px 8px}
+.stat>div{padding:10px}
+.line{gap:8px}
+.practice{gap:13px}
+.code{font-size:12px}
+.strip button{min-width:34px;padding:6px 9px}
+.foot{font-size:12px}
+.rowtab table{font-size:13px}
+td,th{padding:7px 8px}
+}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#284acc"/><path d="M10 16a11 11 0 1 1 1 11M10 9v8h8" stroke="white" stroke-width="2.65" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 16l8 5-8 5z" fill="#cde9ff"/></svg><div>Report <span>Replay</span></div></div>
+<nav aria-label="Sections"><button data-view="replay">Replay</button><button data-view="practice">Review practice</button><button data-view="experiment">Test a checklist</button></nav>
+<div class="local"><i class="dot"></i>Offline · Sample data</div>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer class="wrap foot"><span>Report Replay · SQL review pilot</span><span>Precomputed with SQLite. Nothing is uploaded. Reload to reset.</span></footer>
+<div id="notice" role="status"></div>
+<script>
+const data=/*DATA*/null;
+
+const $=id=>document.getElementById(id),app=$("app")
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
+let view='replay',variant=1,number=0,trial=0,answers={},reviews={},timer
+const notes={}
+const arrow='<svg class="arrow" viewBox="0 0 50 26" aria-hidden="true"><path d="M7 13H41M34 6l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+const box='<svg viewBox="0 0 132 84" class="art" role="img" aria-label="Empty order box"><ellipse cx="63" cy="75" rx="46" ry="6" fill="#edf0fa"/><g stroke="#2a48ac" stroke-width="2" stroke-linejoin="round"><path d="M25 29l37-14 37 14-37 14z" fill="#b5c8fd"/><path d="M25 29v32l37 15V43z" fill="#dbe4ff"/><path d="M99 29v32L62 76V43z" fill="#98aff8"/><path d="M25 29L10 42l36 15 16-14zM99 29l15 13-36 15-16-14z" fill="#f5f8ff"/><path d="M25 29L16 15 52 2 62 15zM99 29l10-14L73 2 62 15z" fill="#e5ecff"/></g><circle cx="104" cy="57" r="15" fill="#2a4acc" stroke="white" stroke-width="3"/><text x="104" y="63" fill="white" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold">0</text></svg>'
+const hero=(label,title,intro)=>'<div class="hero"><div class="label">'+label+'</div><h1>'+title+'</h1><p class="intro">'+intro+'</p></div>'
+const btn=(text,id,cls='')=>'<button class="'+cls+'" id="'+id+'">'+text+'</button>'
+const pill=(good,text)=>'<span class="pill '+(good?'good':'bad')+'">'+text+'</span>'
+const table=(headers,rows,styles=[])=>'<div class="rowtab"><table><thead><tr>'+headers.map(v=>'<th scope="col">'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(styles[i]||'')+'">'+r.map(v=>'<td>'+esc(v??'NULL')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+const hint=s=>{clearTimeout(timer);$('notice').textContent=s;timer=setTimeout(()=>$('notice').textContent='',3000)}
+const copy=async s=>{try{await navigator.clipboard.writeText(s);hint('Copied')}catch{const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();if(document.execCommand('copy')){t.remove();hint('Copied')}else{hint('Select the text and copy it manually')}}}
+const srcTable=c=>'<details><summary>See the sample tables</summary><div class="tables">'+c.tables.map(t=>'<h3>'+esc(t.name)+'</h3>'+table(t.fields,t.rows)).join('')+'</div></details>'
+const checkText='<ol>'+data.checklist.split('\n').slice(1).map(s=>'<li>'+esc(s.slice(3))+'</li>').join('')+'</ol>'
+const currentIndex=()=>String(number+1).padStart(2,'0')
+function replay(){
+  const v=variant, expected=data.cases[0].expected
+  const good=JSON.stringify(data.outputs[v])===JSON.stringify(expected)
+  const variants=['Original','Proposed change','Try an inner join','Count orders first']
+  const rows=data.outputs[v], val=rows.find(r=>r[0]==='B')?.[1]
+  const blurb=[
+    'The join keeps account B. Its order ID is NULL, so COUNT(o.id) contributes zero for B.',
+    'The join keeps B even without an order. COUNT(*) counts that placeholder row. The report adds an order that never happened.',
+    'An inner join drops the account entirely. The count looks cleaner, but the customer asked to see every active account.',
+    'Count real orders before joining. The totals table has no row for B. LEFT JOIN keeps B and COALESCE turns the missing total into zero.'
+  ][v]
+  const action=[
+    'Keep the original query. It shows a zero for accounts without orders.',
+    'Hold this change. An active account with no orders would be shown as having one.',
+    'Hold this change. Active accounts that have never ordered would disappear.',
+    'The revised query keeps every active account and returns the expected totals on this sample.'
+  ][v]
+  const joinBlock=v===2?'<div class="placeholder"><span><small>Account B</small>No row</span></div>':'<div class="placeholder"><span><small>Account</small>B</span><span><small>'+(v===3?'Total':'Order ID')+'</small>NULL</span></div>'
+  const code=esc(data.sql[v]).replace(/COUNT\([^)]*\)|COALESCE\([^\)]+\)|INNER JOIN/g,'<mark>$&</mark>').replace(/\b(WHERE|SELECT|GROUP BY|ORDER BY|FROM|LEFT JOIN|ON|WITH|AS)\b/g,'<i>$1</i>')
+  app.innerHTML=hero('SQL change review · Guided example','Where did the extra order come from?','Test a SQL change before it reaches the customer. Their report must list every active account, even those with zero orders.')+
+  '<section class="paper"><div class="switch" role="group" aria-label="SQL version">'+variants.map((label,i)=>'<button data-variant="'+i+'" aria-pressed="'+(v===i)+'"><b>0'+(i+1)+'</b>'+label+'</button>').join('')+'</div>'+
+  '<div class="flow" aria-live="polite"><div class="node"><span class="step">01 / Source data</span>'+box+'<h3>Account B</h3><span class="sub">Active · No orders placed</span></div>'+arrow+
+  '<div class="node"><span class="step">02 / After the join</span>'+joinBlock+'<h3>'+(v===2?'Account dropped':v===3?'No matching total':'One row remains')+'</h3><span class="sub">'+(v===2?'Only buyers survive':v===3?'Missing total becomes zero':'No matching order ID')+'</span></div>'+arrow+
+  '<div class="node output '+(good?'good':'bad')+'"><span class="step">03 / Customer report</span><div class="big">'+(val??'∅')+'</div><h3>'+(val===1?'One invented order':val===0?'Correct order count':'Missing account')+'</h3><span class="sub">Expected 0 orders</span></div></div>'+
+  '<div class="answer">'+pill(good,good?'✓ Meets the rule':'!  Hold change')+'<span>'+blurb+'</span></div></section>'+
+  '<div class="grid"><section class="paper sqlcode"><div class="line"><h2>'+variants[v]+'</h2>'+btn('Copy SQL','copySQL')+'</div><pre class="code">'+code+'</pre></section>'+
+  '<section class="paper"><div class="line"><h2>Expected vs. actual</h2><span class="small">All active accounts</span></div>'+
+  table(['Account','Expected','Actual','Check'],expected.map(([id,n])=>{const found=rows.find(r=>r[0]===id)?.[1];return [id,n,found??'Missing',found===n?'Match':'Mismatch']}),['',good?'good':'bad',''])+
+  '<details><summary>Inspect the joined rows</summary>'+table(v===3?['Account','Order total']:['Account','Order ID'],v===3?data.grouped:data.joined.filter(r=>v!==2||r[1]!=null))+'</details>'+srcTable(data.cases[0])+'</section></div>'+
+  '<div class="paper" style="margin-top:18px"><div class="label">What I would tell the customer</div><p>'+action+'</p><div class="navnext">'+btn('Review the next change →','nextChange','primary')+'</div></div>'
+  app.querySelectorAll('[data-variant]').forEach(b=>b.onclick=()=>{variant=Number(b.dataset.variant);replay();app.querySelector('[data-variant="'+variant+'"]').focus({preventScroll:true})})
+  $('copySQL').onclick=()=>copy(data.sql[v]);$('nextChange').onclick=()=>{number=1;show('practice')}
+}
+function card(c){
+  const reviewed=answers[c.key]
+  const same=reviewed===c.verdict
+  if(reviewed)return '<section class="paper" aria-live="polite"><div class="line"><h2>'+ (same?'You called it':'Compare your reasoning')+'</h2>'+pill(c.verdict==='PASS',c.verdict==='PASS'?'Meets the rule':'Breaks the rule')+'</div>'+
+    '<p class="small focal">Your call was '+(reviewed==='PASS'?'approve':'request changes')+'.</p><p>'+esc(c.explanation)+'</p><div class="twin tables">'+
+    '<div><h3>Expected</h3>'+table(c.fields,c.expected)+'</div><div><h3>Proposed</h3>'+table(c.fields,c.actual)+'</div></div>'+
+    '<div class="callout focal"><b>Customer impact</b>'+esc(c.impact)+'</div><b>One more test</b><p>'+esc(c.follow)+'</p>'+
+    (notes[c.key]?'<p class="hint">Your reasoning · '+esc(notes[c.key])+'</p>':'')+
+    '<div class="navnext">'+btn(Object.keys(answers).length===6?'See the scorecard':'Next unreviewed change →','next','primary')+'</div></section>'
+  return '<section class="paper"><div class="label">Your decision</div><h2>Does the change meet the request?</h2>'+
+    '<p class="hint">Predict a row that could prove you wrong. Then check it against the SQLite result.</p>'+
+    '<label for="reason">Your reasoning (optional)</label><textarea id="reason" maxlength="700" placeholder="I expect account…">'+esc(notes[c.key]||'')+'</textarea>'+
+    '<div class="choices">'+btn('Approve','approve','dark')+btn('Request changes','reject')+'</div>'+
+    '<details><summary>Use the review checklist</summary>'+checkText+'</details></section>'
+}
+function practice(){
+  const c=data.cases[number], done=Object.keys(answers).length
+  const diff=c.patch.split('\n').slice(3).map(l=>'<span class="'+(l[0]==='+'?'ins':l[0]==='-'?'del':'')+'">'+esc(l)+'</span>').join('')
+  app.innerHTML=hero('Review practice · '+done+' of 6 reviewed','Would you ship this change?','Read the request, inspect the SQL diff and make your call. Each answer unlocks the actual rows and the customer impact.')+
+    '<div class="line"><div class="strip">'+data.cases.map((v,i)=>'<button data-case="'+i+'" class="'+(answers[v.key]?'tried':'')+'" aria-pressed="'+(number===i)+'" aria-label="Case '+v.key+'">'+v.key+(answers[v.key]?' ✓':'')+'</button>').join('')+'</div>'+btn('Scorecard','score','link')+'</div>'+
+    '<div class="practice"><section class="paper"><div class="label">Case '+currentIndex()+'</div><h2>'+esc(c.title)+'</h2><p class="rule">'+esc(c.rule)+'</p><pre class="code diff">'+diff+'</pre><p class="hint">− Original line &nbsp; &nbsp; + Proposed line</p>'+srcTable(c)+'</section><div class="stack">'+card(c)+'</div></div>'
+  app.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{number=Number(b.dataset.case);practice()})
+  $('score').onclick=summary
+  if(!answers[c.key]){
+    $('reason').oninput=()=>{notes[c.key]=$('reason').value}
+    for(const [id,val] of [['approve','PASS'],['reject','FAIL']]) $(id).onclick=()=>{answers[c.key]=val;practice();if(innerWidth<901)app.querySelector('.stack').scrollIntoView({block:'start'})}
+  }else $('next').onclick=()=>{if(done===6)return summary();do{number=(number+1)%6}while(answers[data.cases[number].key]);show('practice')}
+}
+function summarize(votes){
+  const done=data.cases.filter(c=>votes[c.key]), bad=done.filter(c=>c.verdict==='FAIL'), clean=done.filter(c=>c.verdict==='PASS')
+  return [done.length,bad.filter(c=>votes[c.key]==='PASS').length+' / '+bad.length,clean.filter(c=>votes[c.key]==='FAIL').length+' / '+clean.length]
+}
+function summary(){
+  const [count,misses,alarms]=summarize(answers)
+  app.innerHTML=hero('Review practice','Your scorecard','A miss approves a broken change. A false alarm blocks a correct one. The denominator counts reviewed cases of that kind.')+
+  '<div class="paper"><div class="stat"><div>Reviewed<b>'+count+' / 6</b></div><div>Missed bugs<b>'+misses+'</b></div><div>False alarms<b>'+alarms+'</b></div></div>'+
+  table(['Change','You','SQLite check'],data.cases.map(c=>[c.title,answers[c.key]||'OPEN',answers[c.key]?c.verdict:'Hidden']))+
+  '<p class="hint">Practice only. The walkthrough gives away the first answer. No AI model has been scored here.</p><div class="navnext">'+btn('Back to practice','back')+btn('Test a checklist →','exp','primary')+'</div></div>'
+  $('back').onclick=()=>show('practice');$('exp').onclick=()=>show('experiment');window.scrollTo(0,0)
+}
+
+function unsavedTrial(){
+  if(!$('verdict'))return false
+  const saved=reviews[trial]||{}
+  return $('verdict').value!==(saved.verdict||'') || $('why').value.trim()!==(saved.reason||'')
+}
+function canLeaveTrial(){
+  return !unsavedTrial() || confirm('Discard the unsaved changes to this trial?')
+}
+function experiment(){
+  const t=data.trials[trial], r=reviews[trial]||{}, complete=Object.keys(reviews).length
+  const totals=['plain','checklist'].map(m=>{
+    const votes={}
+    data.trials.forEach((x,i)=>{if(x.mode===m&&reviews[i])votes[x.key]=reviews[i].verdict})
+    return [m==='plain'?'Plain':'Checklist',...summarize(votes)]
+  })
+  app.innerHTML=hero('Reviewer experiment · '+complete+' of 12 recorded','Does a checklist help?','Give one AI reviewer six changes twice, each in a fresh session. Keep the model and settings fixed. Only the checklist changes.')+
+    '<div class="practice"><section class="paper"><h2>1. Give the reviewer one prompt</h2><label for="trial">Trial</label><select id="trial">'+data.trials.map((x,i)=>'<option value="'+i+'" '+(i===trial?'selected':'')+'>'+(i+1)+' / 12 · Case '+x.key+' · '+x.mode+(reviews[i]?' · saved':'')+'</option>').join('')+'</select>'+
+    '<textarea id="prompt" readonly aria-label="Review prompt">'+esc(t.prompt)+'</textarea><div class="line">'+btn('Copy prompt','copyTrial','primary')+'<small>Sample data only</small></div>'+
+    '<details><summary>What is in the checklist?</summary>'+checkText+'</details></section>'+
+    '<div class="stack"><section class="paper"><h2>2. Record the response</h2><p class="hint">Use only the sample prompts in separate chats. The page makes no model calls. Enter only the verdict and a short reason for this sample.</p>'+
+    '<label for="verdict">Reviewer verdict</label><select id="verdict"><option value="">Choose a verdict</option><option value="PASS">PASS</option><option value="FAIL">FAIL</option></select>'+
+    '<label for="why">Reviewer’s reason</label><textarea id="why" maxlength="800" placeholder="Record the explanation">'+esc(r.reason||'')+'</textarea><div class="navnext">'+btn('Save trial','record','primary')+'</div></section>'+
+    '<section class="paper"><h2>3. Compare saved results</h2>'+
+    (complete===12?table(['Mode','Cases','Misses','False alarms'],totals)+'<p class="hint">Fractions use the number of faulty or valid cases respectively. Check the reasoning yourself. A correct verdict can still have a bad explanation.</p>':'<p class="hint">Complete all twelve trials to see the comparison. An unanswered trial is never counted as a pass.</p>')+
+    '<div class="navnext">'+btn('Download CSV','download')+'</div><p class="hint">Only saved trials appear in the CSV. Download before closing. Reloading clears this session.</p></section></div></div>'
+  $('trial').onchange=e=>{
+    if(!canLeaveTrial()){e.target.value=trial;return}
+    trial=Number(e.target.value)
+    experiment()
+  }
+  $('copyTrial').onclick=()=>copy(t.prompt)
+  $('verdict').value=r.verdict||''
+  $('record').onclick=()=>{
+    const verdict=$('verdict').value,reason=$('why').value.trim()
+    if(!verdict||!reason||reason==='OPEN'){hint('Choose a verdict and add the reason first.');return}
+    reviews[trial]={verdict,reason}
+    const n=data.trials.findIndex((v,i)=>!reviews[i])
+    if(n!==-1)trial=n
+    experiment();hint(n===-1?'All trials recorded':'Saved. Next prompt is ready.')
+  }
+  $('download').onclick=()=>{
+    if(unsavedTrial()){hint('Save the current trial before downloading.');return}
+    const lines=['case,mode,verdict,reason',...data.trials.map((x,i)=>{
+      const row=reviews[i]||{verdict:'OPEN',reason:'OPEN'}
+      let s=row.reason.replaceAll('"','""')
+      if(/^[=+\-@]/.test(s))s="'"+s
+      return [x.key,x.mode,row.verdict,'"'+s+'"'].join(',')
+    })]
+    const url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/csv'}))
+    const a=document.createElement('a');a.href=url;a.download='report-replay-trials.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+}
+function show(next){
+  if(!canLeaveTrial())return
+  view=next
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',view===b.dataset.view?'page':'false'))
+  ;({replay,practice,experiment})[view]()
+  window.scrollTo(0,0)
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view))
+show('replay')
+</script>
+</body>
+</html>

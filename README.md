@@ -1,12 +1,80 @@
-# Second Reader
+# Report Replay
 
-If I give an AI reviewer a checklist, will it catch more bugs? How often will it flag code that’s fine?
+A customer who never placed an order sees **1** on their report. The only edit was changing `COUNT(o.id)` to `COUNT(*)`. Both queries run.
 
-Before I start comparing reviews, I want to know what one call to Claude costs.
+The report needs one row for every active account. A left join keeps account B even when there are no orders to attach. The proposed edit counts that row as an order.
 
-[The first script](first_call.py) asks Claude for a one-sentence greeting. It prints the reply, why Claude stopped, the input and output token counts and an estimated cost. **It doesn’t review code yet.**
+![Account B has no orders. The join leaves a row with a missing order ID. Counting that row gives the customer one invented order.](docs/report-replay.png)
 
-## Try the first call
+**Keep the original query.** It counts order IDs and skips the missing ID. For an equivalent query, [count orders first](review_sql/account_orders.sql), join those totals to active accounts, then use `COALESCE` to show zero where a total is missing.
+
+## Reproduce the report
+
+From the repository root, use Python 3.12 with SQLite. The replays use only synthetic data and the standard library. They need no server or API key. Use a new output directory for each build to protect saved results.
+
+```sh
+python3.12 -B review_sql/build.py offline
+python3.12 -B review_sql/review.py verify
+python3.12 -B -m unittest discover -s review_sql -v
+```
+
+Open **`offline/Report-Replay.html`** in a browser. Select **Proposed change** and expand **Inspect the joined rows**. B has a missing order ID. Switch to **Original** to see the count go from one to zero. To run the same four queries directly, load `offline/account-replay.sql` in a fresh in-memory SQLite database.
+
+| Version | What B sees | Why |
+| --- | --- | --- |
+| Original | 0 | `COUNT(o.id)` counts only orders with an ID |
+| Proposed change | 1 | `COUNT(*)` counts the row kept for B |
+| Try an inner join | No account | The join removes B because there is no match |
+| Count orders first | 0 | Only real orders enter the count |
+
+**The order report passes when it returns exactly A = 2, B = 0 and D = 1.** Inactive C stays out. A fix that drops B fails even if the other totals are right.
+
+## Read the checks
+
+For each of [six cases](review_sql/cases.py), SQLite runs the original and proposed queries against the same sample. The original must match the expected rows written in advance. A mismatch there stops the check. For the proposal, `PASS` means every row matches on this sample. `FAIL` shows a counterexample.
+
+| Expected verdict | Cases | What to look for |
+| --- | --- | --- |
+| FAIL | 01, 04, 05 | B gets an extra order, three clicks become five, or a training account slips into the test set |
+| PASS | 02, 03, 06 | Paid counts, the two-day window and the active buyer list stay correct |
+
+The tests should finish with **`OK`**. They check both groups, including the three deliberate failures. A passing sample leaves other inputs untested. The [report review sheet](docs/review-checklist.md) covers questions outside these checks.
+
+## Why does a score look old?
+
+Open **`offline/Score-delivery.html`**. A and D both show day 1 as their last change. That date records when the stored number last changed. Compare the two calculations with what the customer sees.
+
+| Account | Day 1 | Day 2 | Stored | On screen | What to check |
+| --- | --- | --- | --- | --- | --- |
+| A | 72 | 72 | 72 | 72 | Values agree. The old date is consistent with an unchanged score. |
+| D | 42 | 86 | 42 | 42 | Check whether the destination received 86. Updating the date alone leaves the customer looking at 42. |
+
+The [diagnostic](score-delivery/report.sql) checks eligibility and account identity, then compares the calculation, stored value and observed screen. **Zero** is a valid score. **Blank** means the value is missing. **Unseen** means nobody checked the screen. These fictional records are complete by design. The first discrepancy tells us where to look, without proving delivery, root cause or customer impact.
+
+Before writing the page, the build checks all nine rows, including both days’ scores. It repeats the check with five separate changes to the sample. A pass means the diagnostic found the expected differences. The two replays use separate data. Account B in one example has no connection to B in the other.
+
+## Blind review inputs
+
+**No AI reviewer has been measured.** The original question is whether a checklist reduces missed defects without adding false alarms. Only the six SQL cases enter this comparison.
+
+The build writes `offline/trials/01.txt` through `12.txt` and a blank `decisions.csv` in the same folder. Each case appears twice. Only the checklist changes. The HTML contains the answers, so share only one numbered prompt per fresh session, in order. Keep the reviewer, settings and tools fixed. Save the settings and raw responses separately.
+
+Save a copy of the CSV as `offline/completed.csv`. Preserve the two-digit case IDs and treat reasons as plain text. Leave missing answers `OPEN`. The scorer requires a verdict and reason for all twelve rows.
+
+```sh
+python3.12 -B review_sql/review.py score offline/completed.csv
+```
+
+A miss approves a faulty change. A false alarm rejects a correct change. The scorer reports them separately for each mode. Check the reasons by hand. In **Test a checklist**, select **Save trial** for each response and download the CSV before closing. Reloading clears the page.
+
+## Build layout
+
+The build generates both HTML files, the standalone SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
+
+See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. The repository remains `second-reader`. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
+
+<details>
+<summary>Optional setup for the original API cost experiment</summary>
 
 These steps use Git and Python 3.12 on macOS or Linux. The live call also needs a Claude API key with access to the model named in [first_call.py](first_call.py).
 
@@ -28,8 +96,4 @@ python first_call.py
 
 Look for `Reply`, `Stop reason`, `Input tokens`, `Output tokens` and `Cost`. The estimate uses prices saved in the script. Check [current API pricing](https://platform.claude.com/docs/en/about-claude/pricing) before relying on it.
 
-## What I’ll test next
-
-I’ll give the reviewer the same code changes twice, once with a checklist and once without. I’ll include changes with known bugs and changes that are correct. Then I’ll count the bugs it missed and the false alarms in each group.
-
-[Why I started with one API call](docs/decisions/0001-first-api-call.md)
+</details>
