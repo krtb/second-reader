@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def account_script():
     case = CASES["01"]
     totals = [f"{account} {count}" for account, count in case.expected]
-    header = f"""-- Report Replay | SQLite | Use a new, empty in-memory database.
+    header = f"""-- Report Integrity Toolkit | SQLite | Use a new, empty in-memory database.
 -- Show one row per active account, even when the order count is zero.
 -- The expected rows are {', '.join(totals[:-1])} and {totals[-1]}. C is inactive.
 -- All data is synthetic. The temporary tables disappear when you disconnect."""

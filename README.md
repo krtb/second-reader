@@ -1,14 +1,26 @@
-# Report Replay
+# Report Integrity Toolkit
 
-Investigate a reporting discrepancy with SQL and Python. Each example uses fictional data and runs locally. Start with the question closest to yours.
+**Reconcile counts, verify SQL changes and trace score discrepancies.** Each example uses fictional data and runs locally. Start with the question closest to yours.
 
 | Question | What to check |
 | --- | --- |
-| [Why does the warehouse have 147 extra rows?](#reconcile-active-users) | Compare user IDs after accounting for repeated exports and the reporting window. |
+| [Why does the warehouse have 147 extra rows?](#cohort-diff) | Compare user IDs after accounting for repeated exports and the reporting window. |
 | [Why does a score look old?](#why-does-a-score-look-old) | Follow the score from calculation to storage to the screen across nine accounts. |
 | [How did a report invent an order?](#trace-an-extra-order) | Inspect the rows behind a count and replay six proposed SQL changes. |
 
-## Reconcile active users
+## How to investigate a discrepancy
+
+The **23 regression tests** check the examples. Use these five questions to decide what the evidence supports.
+
+| Question | Score delivery example, account D |
+| --- | --- |
+| What did we expect? | The stored score should match today’s calculation of 86. |
+| What did we observe? | Both storage and the screen show 42. |
+| Where do the values first differ? | Between calculation and storage. |
+| What remains unknown? | Did the write fail, arrive late or target a different record? |
+| What should we inspect next? | Match the source version and destination ID to a timestamped write receipt. |
+
+## Cohort Diff
 
 A dashboard shows **1,200 active users**. A warehouse export contains **1,347 rows**. The dashboard counts each user once across days 30 and 31. The export records activity by user and day, and batches can overlap. Both sources use the same user IDs.
 
@@ -96,7 +108,7 @@ Before writing the page, the build checks all nine rows, including both days’ 
 
 The build generates both HTML files, the standalone SQL and the review materials under `offline/`. Git ignores that directory. The original diagram lives in [docs](docs/report-replay.png).
 
-See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. The repository remains `second-reader`. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
+See [the architecture decision](docs/decisions/0003-report-replay.md) for the data flow and separate page commands. See [the naming decision](docs/decisions/0004-toolkit.md) for legacy filenames. Its [earlier cost experiment](first_call.py) uses [separate dependencies](requirements.txt) and makes a paid API call when run. The offline build never imports it.
 
 AI coding assistants generated the initial implementation and synthetic examples. The checks establish behavior on these fixtures. They do not measure production impact.
 
@@ -125,8 +137,8 @@ A miss approves a faulty change. A false alarm rejects a correct change. The sco
 These steps use Git and Python 3.12 on macOS or Linux. The live call also needs a Claude API key with access to the model named in [first_call.py](first_call.py).
 
 ```bash
-git clone https://github.com/krtb/second-reader.git
-cd second-reader
+git clone https://github.com/krtb/report-integrity-toolkit.git
+cd report-integrity-toolkit
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
