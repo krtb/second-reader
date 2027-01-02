@@ -1,6 +1,6 @@
 # 0003. Build Report Replay from independent SQLite checks
 
-Status: Proposed
+Status: Accepted for the SQLite design. [0004](0004-toolkit.md) supersedes the original naming.
 Date: 2027-01-01
 
 ## Context

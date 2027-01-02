@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from cases import CASES
+from cohort import render_cohort
 from render import render
 from review import inputs, order_queries, prompt, review_order, sheet
 
@@ -26,12 +27,14 @@ def account_script():
 
 
 def build(output):
+    cohort = render_cohort()
     report = render()
     diagnostic = subprocess.check_output(
         [sys.executable, "-I", "-B", ROOT / "score-delivery" / "verify.py"]
     )
     # Never overwrite an existing run or a sheet somebody has filled in.
     output.mkdir()
+    (output / "Cohort-Diff.html").write_text(cohort, encoding="utf-8")
     (output / "Report-Replay.html").write_text(report + "\n", encoding="utf-8")
     (output / "Score-delivery.html").write_bytes(diagnostic)
     (output / "account-replay.sql").write_text(account_script(), encoding="utf-8")
@@ -52,4 +55,4 @@ if __name__ == "__main__":
         build(destination)
     except OSError as exc:
         parser.error(str(exc))
-    print(f"Built both replays, standalone SQL and blank trials in {destination}")
+    print(f"Built three offline pages, standalone SQL and blank trials in {destination}")

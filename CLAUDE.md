@@ -11,8 +11,9 @@ Offline reporting diagnostics. Reconcile user IDs, check SQL changes against exp
 
 | Path | What it is |
 | --- | --- |
-| `review_sql/` | Synthetic SQLite cases, offline page, review scorer and tests |
+| `review_sql/` | Synthetic SQLite cases, offline pages, review scorer and tests |
 | `review_sql/reconcile.sql` | Standalone user membership comparison with synthetic inputs |
+| `review_sql/cohort.py` | Builds the interactive Cohort Diff page from the standalone SQL |
 | `score-delivery/` | Independent day 2 checks of computed, stored and visible scores |
 | `offline/` | Generated pages, standalone SQL and blank review materials |
 | `first_call.py` | Sends one message to Claude and prints the reply, token counts and cost |
